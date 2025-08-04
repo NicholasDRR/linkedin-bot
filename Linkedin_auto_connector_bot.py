@@ -25,24 +25,16 @@ import time
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 # Replace with your LinkedIn credentials
-LINKEDIN_USERNAME = '#@yahoo.com' # your email
-LINKEDIN_PASSWORD = '' # your password
+LINKEDIN_USERNAME = 'nicholasreis00@gmail.com' # your email
+LINKEDIN_PASSWORD = 'Nickdreis2004' # your password
 
 MAX_RETRIES = 5  # Maximum number of retries for refreshing
 
-SEARCH_LINK = ("https://www.linkedin.com/search/results/people/?geoUrn=%5B%22103644278%22%5D&keywords=technical%20recruiter&origin=GLOBAL_SEARCH_HEADER&page=14")
+SEARCH_LINK = ("https://www.linkedin.com/search/results/people/?keywords=tech%20recruiter&origin=CLUSTER_EXPANSION&sid=kLL")
 # Base connection message template
-BASE_CONNECTION_MESSAGE = """Hi there,
+BASE_CONNECTION_MESSAGE = """Olá! Sou Nicholas, desenvolvedor backend com experiência em Python, C#, APIs e automações. Busco novas conexões na área de tecnologia."""
 
-I hope this message finds you well. I'm exploring new opportunities in tech and would love to connect. I have a strong background in Azure Cloud and Software Development, with a focus on Cloud Engineering and AI/ML.
-
-Looking forward to connecting!
-
-Best regards,
-Pavlo Bondarenko
-"""
-
-MAX_CONNECT_REQUESTS = 20  # Limit for connection requests
+MAX_CONNECT_REQUESTS = 80  # Limit for connection requests
 
 def login_to_linkedin(driver, username, password):
     try:
@@ -96,25 +88,50 @@ def handle_connect_button_with_retry(driver, button):
             button.click()
             time.sleep(2)
 
-            add_note_button = WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.XPATH, "//button[@aria-label='Add a note']"))
-            )
-            add_note_button.click()
-            time.sleep(2)
+            # Check if this is a standard connection (Send button appears) or custom note required
+            try:
+                # Try to find "Send" button or "Send without a note" button (standard connection)
+                send_button = None
+                try:
+                    send_button = WebDriverWait(driver, 3).until(
+                        EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'artdeco-button__text') and text()='Send']"))
+                    )
+                except TimeoutException:
+                    # Try to find "Send without a note" button
+                    send_button = WebDriverWait(driver, 3).until(
+                        EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'artdeco-button__text') and text()='Send without a note']"))
+                    )
+                
+                send_button.click()
+                logging.info("Sent standard connection request (no custom note required).")
+                time.sleep(2)
+                return  # Exit the function if successful
+            except TimeoutException:
+                # If Send button not found, check if "Add a note" button exists (custom note required)
+                try:
+                    add_note_button = WebDriverWait(driver, 3).until(
+                        EC.presence_of_element_located((By.XPATH, "//button[@aria-label='Add a note']"))
+                    )
+                    # If "Add a note" button exists, this requires custom note - skip it
+                    logging.info("Skipping connection request that requires custom note.")
+                    # Click cancel or close the modal
+                    try:
+                        cancel_button = driver.find_element(By.XPATH, "//button[@aria-label='Dismiss']")
+                        cancel_button.click()
+                    except:
+                        # Try alternative cancel button
+                        try:
+                            cancel_button = driver.find_element(By.XPATH, "//button[contains(@class, 'artdeco-modal__dismiss')]")
+                            cancel_button.click()
+                        except:
+                            # Press Escape key as fallback
+                            driver.find_element(By.TAG_NAME, 'body').send_keys(Keys.ESCAPE)
+                    time.sleep(2)
+                    return  # Exit the function
+                except TimeoutException:
+                    logging.error("Unable to determine connection type. Skipping.")
+                    return
 
-            message_box = WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.XPATH, "//textarea[@name='message']"))
-            )
-            message_box.send_keys(BASE_CONNECTION_MESSAGE)
-            time.sleep(2)
-
-            send_button = WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'artdeco-button__text') and text()='Send']"))
-            )
-            send_button.click()
-            logging.info("Sent connection request with a custom note.")
-            time.sleep(2)
-            return  # Exit the function if successful
         except ElementClickInterceptedException as e:
             logging.error(f"Error: Element not clickable, retrying... {e}")
             retry_count += 1
@@ -205,9 +222,9 @@ if __name__ == "__main__":
     options = Options()
     options.binary_location = 'C:/Program Files/Mozilla Firefox/firefox.exe' ## path to your firefox browser(must install firefox browser)
 
-    # Set up the webdriver (Replace the path with the path to your webdriver) // mine is geckodriver32.exe already installed in the directory
+    # Set up the webdriver (Replace the path with the path to your webdriver) // mine is geckodriver.exe already installed in the directory
     # go to https://github.com/mozilla/geckodriver/releases to download latest version of geckodriver
-    service = Service('geckodriver32.exe')
+    service = Service('geckodriver.exe')
     driver = webdriver.Firefox(service=service, options=options)
 
     try:
